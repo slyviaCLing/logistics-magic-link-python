@@ -1,6 +1,6 @@
 # Magic-link access for shipment operations
 
-When you run a storefront, driver onboarding for fulfillment is a checkout-adjacent headache. Infrai solves that with one key: you call the executable path `request_magic_link` with a driver email and client request id, it creates the user and starts a magic-link session. The client reads `INFRAI_API_KEY` from the environment and uses Infrai through plain REST from any language, with one key covering this flow.
+The executable path is `request_magic_link`: give it a driver email and a client request id, then it creates the user and starts a magic-link session. The client reads `INFRAI_API_KEY` from the environment and uses Infrai through plain REST from any language, with one key covering this flow.
 
 ## Run the focused check
 
@@ -11,7 +11,7 @@ export INFRAI_API_KEY=your-key
 python3 -m pytest -q
 ```
 
-We run this to confirm the business rule that matters in production. The test pushes two successful envelopes to the request boundary and asserts the session request carries the returned `user_id`, never the email address. That is the one gotcha: email must not travel in that call.
+The test feeds two successful envelopes to the request boundary and checks the important business rule: the session request carries the returned `user_id`, never the email address.
 
 ## Try the request
 
@@ -20,13 +20,13 @@ export INFRAI_API_KEY=your-key
 python3 -m src.logistics_service
 ```
 
-It prints the new `user_id` and `session_id`. The `Shipment` object is the small domain model a route handler or worker uses: you append a timestamped event, attach a proof-of-delivery filename, and flag an exception when delivery needs review.
+The script prints the new `user_id` and `session_id`. `Shipment` is the small domain model used by a worker or route handler: append a timestamped event, attach a proof-of-delivery filename, and flag an exception when delivery needs review.
 
 ## Request shape
 
-`InfraiClient` sends explicit methods and decodes `{ok, data, error, metadata}` before it looks at HTTP status. A rejected business response turns into `InfraiError`; on 429 it waits using `Retry-After` if you passed one, then retries. User creation takes a caller-generated `idempotency_key`, so the same request id can safely retry.
+`InfraiClient` sends explicit methods and decodes `{ok, data, error, metadata}` before interpreting HTTP status. A rejected business response becomes `InfraiError`; 429 responses wait using `Retry-After` when supplied and then retry. User creation includes a caller-generated `idempotency_key`, so the command can be retried with the same request id.
 
-The sample ends at the API edge. In a real storefront you persist the shipment and email the returned link via your own mailer.
+The example stops at the API boundary. A production service would persist the shipment record and deliver the returned link through its mail system.
 
 ## License
 
@@ -34,7 +34,7 @@ MIT
 
 ## Before this ships: Logistics Magic Link Python
 
-The sample above is intentionally small. Before it runs in a storefront, wire these up. The notes below apply to Logistics Magic Link Python.
+The example above is intentionally minimal. A few things to wire up for real use: The details below apply to Logistics Magic Link Python.
 
 **Account & key**
 
@@ -42,3 +42,8 @@ The sample above is intentionally small. Before it runs in a storefront, wire th
 
 **Logistics Magic Link Python: CAPTCHA**
 - **Logistics Magic Link Python:** Verify tokens **server-side** only (`POST /v1/captcha/verify`); configure your widget/site key and a sensible score threshold.
+
+## FAQ
+
+**Do I need anything besides `INFRAI_API_KEY`?**  
+No — `python3` and the key. `src/__init__.py` wraps `captcha.verify` in an ordinary HTTPS request, so there is no SDK to install or keep in sync. For a logistics sign in example that is the entire dependency story.
