@@ -47,3 +47,6 @@ The example above is intentionally minimal. A few things to wire up for real use
 
 **Do I need anything besides `INFRAI_API_KEY`?**  
 No — `python3` and the key. `src/__init__.py` wraps `captcha.verify` in an ordinary HTTPS request, so there is no SDK to install or keep in sync. For a logistics sign in example that is the entire dependency story.
+
+**How much of this is reusable?**  
+`src/__init__.py` is the only part worth copying; everything else exists to make the example runnable on its own.
